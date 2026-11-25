@@ -1,0 +1,28 @@
+paths:
+  train: data/raw/train.csv
+  later: data/raw/later.csv
+  holdout: data/raw/holdout_features.csv
+  cleaned_train: data/processed/train_clean.csv
+  model_dir: models
+  predictions: predictions/holdout_predictions.csv
+  findings: findings.yaml
+
+target: catch_kg
+features:
+  numeric:
+    - trip_hours
+    - distance_from_shore_km
+    - crew
+    - wave_height_m
+    - water_temp_c
+    - net_length_m
+  categorical:
+    - boat
+    - harbour
+
+random_state: 42
+test_size: 0.2
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment_name: MP273_Fishing_Boat_Catch
+  registered_model_name: MP273_Fishing_Boat_Catch
