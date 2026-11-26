@@ -1,44 +1,108 @@
-from pathlib import Path
+
 import hashlib
 import pandas as pd
 
-SENTINELS = {-999, -9999, 999, 9999}
+
+# Record IDs confirmed as 10x target-entry errors.
+TARGET_TYPO_IDS = {
+    "R00038",
+    "R00104",
+    "R00107",
+    "R00197",
+    "R00283",
+    "R00515",
+    "R00626",
+    "R00775",
+    "R00889",
+    "R00976",
+    "R00980",
+}
+
 
 def sha256_file(path):
+    """Return SHA256 hash of the original file bytes."""
     h = hashlib.sha256()
+
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1024 * 1024), b""):
             h.update(block)
+
     return h.hexdigest()
 
+
 def load_csv(path):
+    """Load a CSV file into a pandas DataFrame."""
     return pd.read_csv(path)
 
-def normalize_text(series):
-    return series.astype("string").str.strip()
 
 def clean_data(df, is_training=True):
-    """Conservative baseline cleaning; review diagnostics before changing rules."""
+    """
+    Clean a copy of the fishing catch dataset.
+
+    Cleaning operations:
+    1. Remove exact duplicate rows.
+    2. Trim whitespace from categorical columns.
+    3. Convert Lagoon wave heights from cm to metres.
+    4. Correct confirmed target typos in training data only.
+    5. Convert date column to datetime.
+    """
+
+    # Work on a copy so original data is never modified.
     out = df.copy()
-    # Remove exact duplicate rows (extra copies).
+
+    # 1. Remove exact duplicate rows.
     out = out.drop_duplicates().copy()
 
-    # Standardize whitespace/case while preserving readable category labels.
-    for col in out.select_dtypes(include=["object", "string"]).columns:
+    # 2. Trim whitespace from categorical columns.
+    for col in out.select_dtypes(
+        include=["object", "string"]
+    ).columns:
+
         if col not in ("record_id", "date"):
-            out[col] = normalize_text(out[col])
+            out[col] = out[col].astype("string").str.strip()
 
-    # Convert known sentinel tokens to missing values in numeric columns.
-    for col in out.select_dtypes(include="number").columns:
-        out[col] = out[col].replace(list(SENTINELS), float("nan"))
+    # 3. Convert Lagoon wave heights from centimetres to metres.
+    if "harbour" in out.columns and "wave_height_m" in out.columns:
 
-    # Parse date but do not use it as a model feature.
+        lagoon_mask = out["harbour"].eq("Lagoon")
+
+        out["wave_height_m"] = pd.to_numeric(
+            out["wave_height_m"],
+            errors="coerce"
+        ).astype(float)
+
+        out.loc[lagoon_mask, "wave_height_m"] = (
+            out.loc[lagoon_mask, "wave_height_m"] / 100
+        )
+
+    # 4. Correct confirmed target typos in training data only.
+    if is_training and "catch_kg" in out.columns:
+
+        out["catch_kg"] = pd.to_numeric(
+            out["catch_kg"],
+            errors="coerce"
+        ).astype(float)
+
+        if "record_id" in out.columns:
+            typo_mask = out["record_id"].isin(TARGET_TYPO_IDS)
+
+            out.loc[typo_mask, "catch_kg"] = (
+                out.loc[typo_mask, "catch_kg"] / 10
+            )
+
+    # 5. Convert date column to datetime.
     if "date" in out.columns:
-        out["date"] = pd.to_datetime(out["date"], errors="coerce")
+        out["date"] = pd.to_datetime(
+            out["date"],
+            errors="coerce"
+        )
 
-    # Do not automatically "repair" unit mixups, stuck sensors or 10x target
-    # typos without confirming the exact affected group/rows from diagnostics.
     return out
 
+
 def model_columns(cfg):
-    return cfg["features"]["numeric"] + cfg["features"]["categorical"]
+    """Return numeric and categorical model feature columns."""
+    return (
+        cfg["features"]["numeric"]
+        + cfg["features"]["categorical"]
+    )

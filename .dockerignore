@@ -1,4 +1,6 @@
+
 .git
+.github
 .venv
 venv
 __pycache__
@@ -6,3 +8,10 @@ __pycache__
 tests
 reports
 *.pyc
+*.pyo
+*.log
+.ipynb_checkpoints
+mlflow.db
+mlruns/
+data/
+predictions/
