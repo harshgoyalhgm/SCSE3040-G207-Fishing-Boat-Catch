@@ -40,7 +40,11 @@ def main():
             mlflow.log_param("model_name", name)
             mlflow.log_param("data_sha256", digest)
             mlflow.log_metric("mae_validation", mae)
-            mlflow.sklearn.log_model(pipe, artifact_path="model")
+            mlflow.sklearn.log_model(
+                pipe,
+                artifact_path="model",
+                serialization_format="cloudpickle"
+            )
             if best is None or mae < best["mae"]:
                 best = {"mae": mae, "run_id": run.info.run_id, "name": name,
                         "pipeline": pipe}
