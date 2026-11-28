@@ -91,12 +91,22 @@ def clean_data(df, is_training=True):
             )
 
     # 5. Convert date column to datetime.
+    # Parse date but do not use it as a model feature.
     if "date" in out.columns:
         out["date"] = pd.to_datetime(
             out["date"],
             errors="coerce"
         )
 
+    # Lagoon wave heights were entered in centimetres instead of metres.
+    if is_training and {"harbour", "wave_height_m"}.issubset(out.columns):
+        lagoon = out["harbour"].eq("Lagoon")
+        out.loc[lagoon, "wave_height_m"] = out.loc[lagoon, "wave_height_m"] / 100
+
+    # Confirmed targets are approximately 10x the auction quantity.
+    if is_training and {"catch_kg", "kg_sold_at_auction"}.issubset(out.columns):
+        ratio = out["catch_kg"] / out["kg_sold_at_auction"].replace(0, float("nan"))
+        out.loc[ratio.between(9.0, 11.0), "catch_kg"] /= 10
     return out
 
 
