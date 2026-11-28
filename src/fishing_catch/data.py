@@ -2,7 +2,6 @@ from pathlib import Path
 import hashlib
 import pandas as pd
 
-SENTINELS = {-999, -9999, 999, 9999}
 
 def sha256_file(path):
     h = hashlib.sha256()
@@ -18,7 +17,7 @@ def normalize_text(series):
     return series.astype("string").str.strip()
 
 def clean_data(df, is_training=True):
-    """Conservative baseline cleaning; review diagnostics before changing rules."""
+    """Clean only the issues verified for the supplied MP273 data."""
     out = df.copy()
     # Remove exact duplicate rows (extra copies).
     out = out.drop_duplicates().copy()
@@ -28,16 +27,19 @@ def clean_data(df, is_training=True):
         if col not in ("record_id", "date"):
             out[col] = normalize_text(out[col])
 
-    # Convert known sentinel tokens to missing values in numeric columns.
-    for col in out.select_dtypes(include="number").columns:
-        out[col] = out[col].replace(list(SENTINELS), float("nan"))
-
     # Parse date but do not use it as a model feature.
     if "date" in out.columns:
         out["date"] = pd.to_datetime(out["date"], errors="coerce")
 
-    # Do not automatically "repair" unit mixups, stuck sensors or 10x target
-    # typos without confirming the exact affected group/rows from diagnostics.
+    # Lagoon wave heights were entered in centimetres instead of metres.
+    if is_training and {"harbour", "wave_height_m"}.issubset(out.columns):
+        lagoon = out["harbour"].eq("Lagoon")
+        out.loc[lagoon, "wave_height_m"] = out.loc[lagoon, "wave_height_m"] / 100
+
+    # Confirmed targets are approximately 10x the auction quantity.
+    if is_training and {"catch_kg", "kg_sold_at_auction"}.issubset(out.columns):
+        ratio = out["catch_kg"] / out["kg_sold_at_auction"].replace(0, float("nan"))
+        out.loc[ratio.between(9.0, 11.0), "catch_kg"] /= 10
     return out
 
 def model_columns(cfg):
