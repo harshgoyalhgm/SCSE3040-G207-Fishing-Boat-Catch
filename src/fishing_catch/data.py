@@ -39,15 +39,15 @@ def clean_data(df, is_training=True):
     """
     Clean a copy of the fishing catch dataset.
 
-    Cleaning operations:
+    Operations:
     1. Remove exact duplicate rows.
     2. Trim whitespace from categorical columns.
-    3. Convert Lagoon wave heights from cm to metres.
-    4. Correct confirmed target typos in training data only.
+    3. Convert Lagoon wave heights from centimetres to metres.
+    4. Correct confirmed target errors in training data only.
     5. Convert date column to datetime.
     """
 
-    # Work on a copy so original data is never modified.
+    # Work on a copy; never modify the original DataFrame.
     out = df.copy()
 
     # 1. Remove exact duplicate rows.
@@ -57,29 +57,28 @@ def clean_data(df, is_training=True):
     for col in out.select_dtypes(
         include=["object", "string"]
     ).columns:
-
         if col not in ("record_id", "date"):
             out[col] = out[col].astype("string").str.strip()
 
     # 3. Convert Lagoon wave heights from centimetres to metres.
-if "harbour" in out.columns and "wave_height_m" in out.columns:
-    lagoon_mask = out["harbour"].astype(str).str.strip().eq("Lagoon")
+    if {"harbour", "wave_height_m"}.issubset(out.columns):
+        lagoon_mask = out["harbour"].eq("Lagoon")
 
-    out.loc[lagoon_mask, "wave_height_m"] = (
-        pd.to_numeric(
-            out.loc[lagoon_mask, "wave_height_m"],
-            errors="coerce"
-        ) / 100
-    )
+        out.loc[lagoon_mask, "wave_height_m"] = (
+            pd.to_numeric(
+                out.loc[lagoon_mask, "wave_height_m"],
+                errors="coerce"
+            ) / 100
+        )
 
-    # 4. Correct confirmed target typos in training data only.
+    # 4. Correct confirmed target errors in training data only.
     if is_training and "catch_kg" in out.columns:
-
         out["catch_kg"] = pd.to_numeric(
             out["catch_kg"],
             errors="coerce"
-        ).astype(float)
+        )
 
+        # Correct specifically identified record IDs.
         if "record_id" in out.columns:
             typo_mask = out["record_id"].isin(TARGET_TYPO_IDS)
 
@@ -87,23 +86,50 @@ if "harbour" in out.columns and "wave_height_m" in out.columns:
                 out.loc[typo_mask, "catch_kg"] / 10
             )
 
+        # Correct approximately 10x errors using auction values.
+        if (
+            "kg_sold_at_auction" in out.columns
+            and "record_id" in out.columns
+        ):
+            auction = pd.to_numeric(
+                out["kg_sold_at_auction"],
+                errors="coerce"
+            ).replace(0, float("nan"))
+
+            ratio = out["catch_kg"] / auction
+
+            ratio_mask = (
+                ratio.between(9.0, 11.0)
+                & ~out["record_id"].isin(TARGET_TYPO_IDS)
+            )
+
+            out.loc[ratio_mask, "catch_kg"] = (
+                out.loc[ratio_mask, "catch_kg"] / 10
+            )
+
+        elif (
+            "kg_sold_at_auction" in out.columns
+            and "record_id" not in out.columns
+        ):
+            auction = pd.to_numeric(
+                out["kg_sold_at_auction"],
+                errors="coerce"
+            ).replace(0, float("nan"))
+
+            ratio = out["catch_kg"] / auction
+            ratio_mask = ratio.between(9.0, 11.0)
+
+            out.loc[ratio_mask, "catch_kg"] = (
+                out.loc[ratio_mask, "catch_kg"] / 10
+            )
+
     # 5. Convert date column to datetime.
-    # Parse date but do not use it as a model feature.
     if "date" in out.columns:
         out["date"] = pd.to_datetime(
             out["date"],
             errors="coerce"
         )
 
-    # Lagoon wave heights were entered in centimetres instead of metres.
-    if is_training and {"harbour", "wave_height_m"}.issubset(out.columns):
-        lagoon = out["harbour"].eq("Lagoon")
-        out.loc[lagoon, "wave_height_m"] = out.loc[lagoon, "wave_height_m"] / 100
-
-    # Confirmed targets are approximately 10x the auction quantity.
-    if is_training and {"catch_kg", "kg_sold_at_auction"}.issubset(out.columns):
-        ratio = out["catch_kg"] / out["kg_sold_at_auction"].replace(0, float("nan"))
-        out.loc[ratio.between(9.0, 11.0), "catch_kg"] /= 10
     return out
 
 
