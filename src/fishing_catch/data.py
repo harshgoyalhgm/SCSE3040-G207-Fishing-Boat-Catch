@@ -62,18 +62,15 @@ def clean_data(df, is_training=True):
             out[col] = out[col].astype("string").str.strip()
 
     # 3. Convert Lagoon wave heights from centimetres to metres.
-    if "harbour" in out.columns and "wave_height_m" in out.columns:
+if "harbour" in out.columns and "wave_height_m" in out.columns:
+    lagoon_mask = out["harbour"].astype(str).str.strip().eq("Lagoon")
 
-        lagoon_mask = out["harbour"].eq("Lagoon")
-
-        out["wave_height_m"] = pd.to_numeric(
-            out["wave_height_m"],
+    out.loc[lagoon_mask, "wave_height_m"] = (
+        pd.to_numeric(
+            out.loc[lagoon_mask, "wave_height_m"],
             errors="coerce"
-        ).astype(float)
-
-        out.loc[lagoon_mask, "wave_height_m"] = (
-            out.loc[lagoon_mask, "wave_height_m"] / 100
-        )
+        ) / 100
+    )
 
     # 4. Correct confirmed target typos in training data only.
     if is_training and "catch_kg" in out.columns:
