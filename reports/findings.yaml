@@ -1,0 +1,71 @@
+group_id: "G207"
+problem_id: "MP273"
+
+data_issues:
+  leaking_column:
+    present: true
+    column: "kg_sold_at_auction"
+
+  unit_mixup:
+    present: true
+    column: "wave_height_m"
+    group_value: "Lagoon"
+    factor: 100
+
+  sentinel_value:
+    present: false
+    column: null
+    value: null
+    count: null
+
+  duplicate_rows:
+    present: true
+    count: 45
+
+    stuck_sensor:
+    present: false
+    column: null
+    start_date: null
+    end_date: null
+
+  target_typos:
+    present: true
+    count: 11
+
+  spelling_variants:
+    present: false
+    column: null
+    true_levels: null
+tracking:
+  experiment_name: "MP273_Fishing_Boat_Catch"
+  best_run_id: "615101fcdc6747f9818da57392d7b134"
+  registered_model_name: "MP273_Fishing_Boat_Catch"
+  champion_version: 1
+
+
+tracking:
+  experiment_name: "MP273_Fishing_Boat_Catch"
+  best_run_id: "615101fcdc6747f9818da57392d7b134"
+  registered_model_name: "MP273_Fishing_Boat_Catch"
+  champion_version: 2
+
+monitoring:
+  psi:
+    trip_hours: 0.04591480054050442
+    distance_from_shore_km: 5.3566642341887825
+    crew: 0.023094911875025267
+    wave_height_m: 0.9571689941497415
+    water_temp_c: 0.043494125184043816
+    net_length_m: 0.04054266612817495
+
+  most_drifted_feature: "distance_from_shore_km"
+
+  mae_by_group:
+    'North Jetty': 226.4327472754187
+    'South Jetty': 54.74791503695746
+    'Lagoon': 69.58664637507762
+
+  worst_served_group: "North Jetty"
+  mae_v1_on_check: 123.2061050317278
+  mae_v2_on_check: 50.47474607317913
+  decision: "promote"
