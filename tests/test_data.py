@@ -44,6 +44,9 @@ def test_later_data_target_is_not_modified():
     cleaned = clean_data(sample_data(), is_training=False)
 
     assert cleaned.loc[0, "catch_kg"] == 6946
+    assert cleaned.loc[0, "wave_height_m"] == 169
+
+
 def test_clean_data_corrects_verified_training_issues():
     df = pd.DataFrame({"harbour": ["Lagoon"], "wave_height_m": [169.0], "catch_kg": [6408.0], "kg_sold_at_auction": [640.8]})
     cleaned = clean_data(df)

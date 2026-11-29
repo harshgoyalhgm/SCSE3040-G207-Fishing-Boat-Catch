@@ -61,7 +61,7 @@ def clean_data(df, is_training=True):
             out[col] = out[col].astype("string").str.strip()
 
     # 3. Convert Lagoon wave heights from centimetres to metres.
-    if {"harbour", "wave_height_m"}.issubset(out.columns):
+    if is_training and {"harbour", "wave_height_m"}.issubset(out.columns):
         lagoon_mask = out["harbour"].eq("Lagoon")
 
         out.loc[lagoon_mask, "wave_height_m"] = (
@@ -76,7 +76,7 @@ def clean_data(df, is_training=True):
         out["catch_kg"] = pd.to_numeric(
             out["catch_kg"],
             errors="coerce"
-        )
+        ).astype(float)
 
         # Correct specifically identified record IDs.
         if "record_id" in out.columns:
