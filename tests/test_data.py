@@ -1,7 +1,7 @@
 
 import pandas as pd
 
-from fishing_catch.data import clean_data
+from fishing_catch.data import clean_data, data_quality_summary
 
 
 def sample_data():
@@ -20,6 +20,17 @@ def test_clean_data_drops_exact_duplicates():
     df = pd.concat([df, df.iloc[[1]]], ignore_index=True)
 
     assert len(clean_data(df)) == 3
+
+
+def test_data_quality_summary_reports_duplicates_and_client_rule_violations():
+    df = pd.DataFrame({
+        "distance_from_shore_km": [20, 101, 101],
+        "wave_height_m": [1.0, -0.2, -0.2],
+    })
+    summary = data_quality_summary(df)
+    assert summary["duplicate_rows"] == 1
+    assert summary["invalid_distance_rows"] == 2
+    assert summary["negative_wave_rows"] == 2
 
 
 def test_clean_data_trims_category_whitespace():

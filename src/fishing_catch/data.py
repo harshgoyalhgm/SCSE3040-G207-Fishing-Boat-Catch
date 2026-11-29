@@ -35,6 +35,30 @@ def load_csv(path):
     return pd.read_csv(path)
 
 
+def data_quality_summary(df):
+    """Return lightweight, reusable checks for raw or inference data."""
+    summary = {
+        "rows": int(len(df)),
+        "duplicate_rows": int(df.duplicated().sum()),
+        "missing_values": {
+            column: int(count)
+            for column, count in df.isna().sum().items()
+            if count
+        },
+        "invalid_distance_rows": 0,
+        "negative_wave_rows": 0,
+    }
+    if "distance_from_shore_km" in df:
+        summary["invalid_distance_rows"] = int(
+            pd.to_numeric(df["distance_from_shore_km"], errors="coerce").gt(100).sum()
+        )
+    if "wave_height_m" in df:
+        summary["negative_wave_rows"] = int(
+            pd.to_numeric(df["wave_height_m"], errors="coerce").lt(0).sum()
+        )
+    return summary
+
+
 def clean_data(df, is_training=True):
     """
     Clean a copy of the fishing catch dataset.

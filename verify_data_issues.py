@@ -1,10 +1,12 @@
 """Print evidence for all seven required MP273 data-quality checks."""
 import pandas as pd
+from fishing_catch.data import data_quality_summary
 
 train = pd.read_csv("data/raw/train.csv")
 later = pd.read_csv("data/raw/later.csv")
 holdout = pd.read_csv("data/raw/holdout_features.csv")
 
+print("data-quality summary:", data_quality_summary(train))
 print("leaking columns:", sorted(set(train.columns) - set(holdout.columns)))
 print("extra duplicate rows:", int(train.duplicated().sum()))
 print("Lagoon wave median / North Jetty median:", round(train.loc[train.harbour.eq("Lagoon"), "wave_height_m"].median() / train.loc[train.harbour.eq("North Jetty"), "wave_height_m"].median(), 2))
